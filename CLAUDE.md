@@ -1563,6 +1563,67 @@ The schema was deliberately designed so all of the above can be added
   `pipeline/generate_home_walk_strip_art.py`). Item 186's falling-star
   burst is untouched — a separate decorative effect, never part of this
   ask. `sw.js` bumped to `rooted-v193`. See DATA_MODEL.md §8, item 189.
+- **Practice exercise motion, from a full design handoff — done
+  (2026-11-25).** Recreated `design_handoff_practice_tab_v3/
+  design_handoff_practice_animations`'s motion spec directly onto this
+  app's existing ChallengeType engine (no new mechanics, same
+  build/interact/render interface): Progressive Vanish's words now
+  fade/blur/dust out on vanish and ink back in with a highlight sweep
+  on reveal; Tap Builder's tiles pop in on landing, ripple upward on a
+  fully-correct answer, and leave a ghost slot in the bank when used
+  (fixed a real regression this surfaced — the "all placed" hint used
+  to key off an empty tile-HTML string, which the new non-empty ghost
+  tiles would have silently broken); First-Letter Sprint stamps a
+  correct letter in with an ink ring and drops a wrong one as a red
+  ghost letter, then ripples the whole verse once on completion;
+  Shepherd's Path's session screen gets a hopping/jumping/shaking lamb,
+  a spark burst on correct answers, a heart that visibly cracks on a
+  wrong one, and a progress bar that sheens/turns gold-striped at a
+  combo. Deliberately not recreated: the spec's per-answer "+3 XP"
+  float (item 161 already ruled out fabricated per-answer XP numbers —
+  real XP is session-level only) and the aura/orbiting-motes charge
+  visualization (judged not worth the added complexity this pass).
+  `sw.js` bumped to `rooted-v195`. See DATA_MODEL.md §8, item 190.
+- **Browse: chapter-reader typography/layout + a one-screen accordion
+  "Books" picker, from an owner reference screenshot (YouVersion's own
+  Bible-reading screen) — done (2026-11-30).** Kept this app's own
+  `.hds-theme` design language throughout, per the owner's own
+  instruction, and skipped the reference's three top-right controls
+  (audio, search, a "..." menu) outright — no equivalent functionality
+  exists for any of them. The chapter reader's body text is bigger
+  (19px/1.7 → 21px/1.85) and now breaks into real paragraphs via the
+  WEB source's own paragraph boundaries (`chapterSections`, item 180),
+  not one flat run of text — no invented section headings, since this
+  app has no licensed source for those. The book/chapter picker is now
+  one accordion "Books" list instead of two separate screens: tapping a
+  book expands its chapter grid in place and collapses whichever book
+  was open before, matching the reference's own shape. `sw.js` bumped
+  to `rooted-v196`. **Follow-up, same day:** dropped the reader's
+  remaining top chrome too (no "Browse" title, no search bar, no
+  breadcrumb trail, no scenic sky) — just a back button above the
+  reader, per a second owner screenshot comparison; `browse-chapter`/
+  `browse-book` now trigger a full re-render instead of patching just
+  the results div, since entering/leaving reader mode changes the
+  screen's outer shape, not just its contents. `sw.js` bumped to
+  `rooted-v197`. **Second follow-up, same day:** the "{Book} {Chapter}"
+  pill in the reader's header is now a real tappable button (same
+  `browse-book` action as the back button), for a quicker way back to
+  the Books list. `sw.js` bumped to `rooted-v198`. **Third follow-up,
+  same day:** that back button + book/chapter/translation row is now a
+  sticky top bar (`.hds-reader-topbar`) that stays pinned in view while
+  the chapter scrolls underneath it, instead of scrolling away with the
+  rest of the page. `sw.js` bumped to `rooted-v199`. **Fourth follow-up,
+  same day:** removed the separate back arrow next to it — the book
+  pill already does the same thing, so a second control was redundant;
+  the swipe-to-go-back gesture (item 103) now falls back to that pill
+  when a screen has neither a `.back-btn` nor a `.crumbs` trail. `sw.js`
+  bumped to `rooted-v200`. See DATA_MODEL.md §8, item 191.
+- **Fixed a text-wrapping bug on People's/Stories' era-group headers —
+  done (2026-11-30).** A long era name ("The Conquest of Canaan") was
+  squeezed into a narrow 4-line column because its `approxRange` pill
+  sat beside it in the same flex row and refused to shrink. `.hds-era-
+  label` now stacks the pill below the title instead. `sw.js` bumped
+  to `rooted-v201`. See DATA_MODEL.md §8, item 192.
 - **4-Pillar navigation — done (2026-09-16), owner-specified
   architecture.** Bottom nav collapsed from 6 tabs to 4 — Home and
   Practice unchanged; a new **Discover** hub screen

@@ -9706,6 +9706,206 @@ inventing a new principle:
     - `sw.js`: precache entry for the now-deleted `home-walk-strip.jpg`
       removed. Bumped to `rooted-v193`.
 
+190. **Practice exercise motion, from a full design handoff
+    (`design_handoff_practice_tab_v3/design_handoff_practice_animations`)
+    — done (2026-11-25).** The owner handed over a motion spec (four
+    playable reference stages, `Practice Animations.dc.html`, plus a
+    README of exact keyframe timings) and asked to recreate it in the
+    app's own stack. Recreated the spec's real effects onto this app's
+    existing engine/markup rather than building the standalone demo
+    widget — every exercise still runs through the same
+    `build()`/`interact()`/`render()` ChallengeType interface (design
+    philosophy #5); nothing about scoring, `autoAdvanceMs`, or the
+    pluggable-type architecture changed.
+    - **Progressive Vanish ("Read & Vanish")**: a word that just
+      vanished on a stage advance now fades/blurs/rises
+      (`vanishOut`), sheds 5 small dust particles (`vanishDust`), and
+      draws in an underline that breathes afterward (`vanishGapIn`/
+      `vanishBreathe`) — staggered 110ms apart, matching the spec
+      exactly. New `state.justVanished`/`vanishRun` track which
+      indices vanished on the *most recent* stage advance only;
+      `render()` consumes (clears) `justVanished` once it's used it, so
+      a later, unrelated render (e.g. a peek's own `setTimeout`-
+      triggered one) never replays the animation on words that vanished
+      earlier. On "Got It!"/"Missed Some," every word that was ever
+      hidden inks back in from a blur with a highlight sweep
+      (`vanishIn`/`vanishHl`), staggered in reading order — the spec's
+      "Reveal" step.
+    - **Tap Builder**: a tile now pops in with a slight overshoot the
+      instant it lands in a blank (`tap-slot-pop`, one-shot via a new
+      `state.lastPlacedSlot`, consumed the same way as Progressive
+      Vanish's `justVanished`); a fully-correct answer ripples every
+      slot upward, staggered by position (`tapSlotRipple`); a used bank
+      tile now leaves a ghost slot (`tap-tile-ghost` — same box,
+      invisible content) instead of disappearing outright, so the bank
+      doesn't reflow as tiles are placed. Caught and fixed a real
+      regression this uncovered along the way: the "every tile placed —
+      tap Check Answer" hint used to key off the rendered tile-HTML
+      string being empty, which a non-empty ghost-tile string would
+      have silently broken — switched to checking `usedBank.every
+      (Boolean)` directly instead.
+    - **First-Letter Sprint**: a correct letter now stamps the word in
+      with a small ink ring expanding around it (`sprintInkRing`); a
+      wrong letter pops up above the gap in red and drops away
+      (`sprintGhostDrop`, drawn from a new `state.lastWrongLetter`)
+      while the gap itself shakes/flashes red (strengthened
+      `sprintFlashBad`); on completion, every word ripples once in
+      reading order (`sprintWordWave`). All three live inside
+      `sprintTokensHTML()`, the one function already shared between a
+      full `render()` and `wireFirstLetterSprint()`'s own per-keystroke
+      fast patch (item 114's own keyboard-focus fix) — so both paths
+      picked this up for free, no new wiring needed.
+    - **Shepherd's Path session screen ("Supercharge")**: the lamb
+      mascot now hops on a correct answer (`spMascotHop`), jumps higher
+      at a 5-combo (`spMascotJump`), and shakes on a wrong one
+      (`spMascotShake`); 7 small star sparks fan out above it on a
+      correct answer (`shepherdSparkBurst()`); the heart counter visibly
+      cracks in half and falls on a wrong one (`spHeartL`/`spHeartR`);
+      the progress bar sheens on every correct answer and turns gold/
+      striped at a 3-combo (`spSheen`/`spStripes`); the combo pill turns
+      solid gold at a 5-combo. All keyed off the exact render where
+      `st.checked` just flipped true (`justGood`/`justBad`), so they
+      play exactly once per exercise, same "render is the trigger"
+      model every other one-shot effect in this file already uses.
+      **Deliberately not recreated**: the spec's per-answer "+3 XP"
+      float and the aura-glow/orbiting-motes charge visualization — the
+      former would be a fabricated number (item 161 already established
+      that real XP is session-level only, not per-answer, specifically
+      to avoid this); the latter was judged not worth the added DOM/
+      complexity for this pass given the mascot/sparks/heart/bar/combo
+      effects already carry the "supercharge" feeling the spec is going
+      for.
+    - `prefers-reduced-motion` block extended to cover every new
+      animated class, following this app's standing accessibility rule
+      (every animation here is decorative; disabling costs nothing).
+    - Verified via the Node.js `new Function()` syntax check (existing
+      practice) plus a CSS brace-balance check; no live-browser
+      verification this pass (Playwright/Chromium remains broken in
+      this environment, a known, previously-flagged gap — not re-
+      litigated here).
+    - `sw.js` bumped to `rooted-v195`.
+
+191. **Browse: chapter-reader typography/layout and a one-screen
+    accordion "Books" picker, from an owner reference screenshot (the
+    YouVersion app's own Bible-reading screen) — done (2026-11-30).**
+    The owner explicitly asked to keep this app's own design theme (the
+    Shepherd/`.hds-theme` tokens) and skip the reference's three top-
+    right controls (audio playback, search, a "..." menu) outright,
+    since this app has no equivalent functionality for any of them.
+    - **Reader typography**: `.hds-theme .chapter-reader`'s font-size/
+      line-height bumped 19px/1.7 → 21px/1.85, and the chapter now
+      breaks into real paragraphs instead of one flat run of text — new
+      `paragraphGroups(verses)` walks `chapterSections`' own real WEB
+      paragraph-start boundaries (item 180's own data, already loaded at
+      boot, previously used only to chunk Shepherd's Path units) and
+      wraps each group in its own `<p class="reader-para">`, falling
+      back to a single paragraph when no boundary data exists for that
+      book/chapter (e.g. Telugu, or a failed fetch). **Deliberately not
+      recreated**: the reference's own bold section headings ("Jesus
+      Cleanses a Leper") — no licensed source exists for a study-
+      Bible's own editorial headings, the same reasoning item 180
+      already established, so paragraphs are unlabeled, same as the
+      WEB translation's own plain prose. The chapter head
+      (`.hds-reader-head-title`/`-tag`) is now styled as two pill
+      labels (matching the reference's "Matthew 8" / "ESV" look) rather
+      than plain baseline text — but, per the owner's own scope note,
+      they stay inert labels, not tappable dropdowns, since there's no
+      translation picker or jump-to-chapter control behind them here.
+      The floating prev/next chapter buttons (item 156) are unchanged
+      — kept pinned to the screen's own left/right edges rather than
+      grouped into one centered pill like the reference, since that
+      edge placement is a deliberate, previously-documented choice
+      (item 172) to avoid colliding with the selection toolbar, which
+      is also centered.
+    - **Book/chapter picker**: replaced the old two-screen flow (a flat
+      book list, then a separate full-screen "chapters of {book}" page)
+      with a single accordion "Books" list, matching the reference's
+      own shape — tapping a book expands its chapter grid in place
+      (plus its "People in {book}" row, when there is one); every other
+      book stays collapsed to just its name row; tapping the expanded
+      book again collapses it. `browse.book` keeps exactly its existing
+      meaning (nothing else — `browse-chapter`, `chapter-nav`, the
+      crumb trail's own `browse-book` action, `back-to-browse-book` —
+      changed), so this is a pure render-shape change: a new
+      `browse-book-toggle` action (list-row taps only) sets
+      `browse.book` to the tapped id or clears it if already expanded,
+      and `renderBrowseResults()`'s old dedicated single-book branch
+      was folded into the same accordion list used for the "no book
+      selected" case. The "Add chapters" flow (items 174/178) is
+      **unchanged** — it still drills into its own dedicated full-
+      screen chapter-select grid per book, rather than expanding in
+      place, since that screen's own "select all"/sticky-confirm-bar UI
+      doesn't fit an accordion row.
+    - Verified via the Node.js `new Function()` syntax check and a CSS
+      brace-balance check; no live-browser verification this pass
+      (Playwright/Chromium remains broken in this environment, the same
+      standing gap item 190 flagged).
+    - `sw.js` bumped to `rooted-v196`. **Follow-up, same day:** the
+      owner sent a second screenshot comparison and asked to drop the
+      chapter reader's remaining top chrome too — `renderBrowse()` now
+      special-cases `browse.book && browse.chapter` (reader mode) into a
+      bare shell with no `.hds-sky`, no "Browse" title, no search bar,
+      and no `.crumbs` trail — just a `.back-btn` (`browse-book`, same
+      action the old crumb used) above the reader itself, matching the
+      reference screenshot's own minimal chrome. Since this changes the
+      screen's *shape* (not just `#browse-results`' own contents), the
+      `browse-chapter`/`browse-book` actions were switched from
+      `refreshBrowseResults()` (patches `#browse-results` only) to a full
+      `render()` — entering or leaving reader mode now re-renders the
+      whole screen, same as any other screen transition; `chapter-nav`
+      (reader-to-reader) and `browse-book-toggle`/`browse-root`
+      (list-to-list) keep the cheaper `refreshBrowseResults()` since
+      neither changes the outer shell. Verified `'browse'` was already in
+      `HDS_SCREENS` (the body-background-bleed fix, item 172), so the
+      bare reader shell still gets the correct dark/light `body`
+      background with no extra change needed there. `sw.js` bumped to
+      `rooted-v197`. **Second follow-up, same day:** the "{Book}
+      {Chapter}" pill in the reader's own header is now a real button
+      (`hds-reader-head-title`, was a plain `<span>`) wired to the same
+      `browse-book` action the back button already uses, plus a small
+      chevron-down to hint it's tappable — owner's own ask, for a
+      faster way back to the Books list than reaching for the back
+      arrow. `sw.js` bumped to `rooted-v198`. **Third follow-up, same
+      day:** the back button + book/chapter/translation row no longer
+      scroll away with the chapter — pulled out of `.hds-reader-card`
+      into a new `.hds-reader-topbar` (`position:sticky;top:0`,
+      `margin:0 -18px` to cancel `.app`'s own horizontal padding the
+      same way `.hds-scenic-header` already does elsewhere, opaque
+      `--ht-ground` background so scrolling text doesn't show through),
+      rendered as a sibling above `.hds-content` rather than inside it.
+      `renderReaderHeadBar(book, chapter)` is a new small function
+      holding just the pill + tag markup, shared between this topbar
+      and (nowhere else, now that the in-card copy was removed) —
+      pulled out specifically so the topbar and the reader card didn't
+      need to duplicate it. `sw.js` bumped to `rooted-v199`. **Fourth
+      follow-up, same day:** removed the separate back-arrow button
+      from the topbar — the owner pointed out the book pill already
+      performs the exact same `browse-book` action, making a second
+      control for it redundant. This left the reader screen with
+      neither a `.back-btn` nor a `.crumbs` trail for the generic
+      swipe-to-go-back gesture (item 103) to find, so `wireSwipeBack()`
+      gained a third fallback: `.hds-reader-head-title[data-action]`,
+      checked after both of the existing ones come up empty. `sw.js`
+      bumped to `rooted-v200`.
+
+192. **Fixed a text-wrapping bug on People's and Stories' era-group
+    headers (`.hds-era-label`, item 172) — done (2026-11-30).** Owner
+    screenshot: a long era name like "The Conquest of Canaan" was
+    squeezed into a narrow, 4-line-wrapped column while its
+    `approxRange` pill ("immediately after the wilderness years...")
+    sat beside it, cut off against the screen edge. Root cause:
+    `.hds-era-label` was `display:flex;justify-content:space-between`
+    (title and pill side by side in one row) — the pill is `flex:none`
+    (never shrinks), so on a long `approxRange` string it ate most of
+    the row's width, leaving the title almost none. Changed to
+    `flex-direction:column` so the pill sits on its own line below the
+    title instead of competing with it for horizontal space, plus
+    `max-width:100%` + `white-space:normal` on the pill itself so a long
+    `approxRange` wraps within its own line rather than overflowing.
+    Affects both call sites that share this class — People's (plum) and
+    Stories' (terracotta) era-grouped headers. `sw.js` bumped to
+    `rooted-v201`.
+
 ---
 
 ## 9. How the app reads this data
